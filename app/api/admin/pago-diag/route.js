@@ -70,6 +70,11 @@ export async function GET(request) {
       }
     }
   }
+  if (new URL(request.url).searchParams.get('rehacer') === '1') {
+    out.borrados = (await q(`DELETE FROM movimientos WHERE fuente IN ('STRIPE','PAYPAL') RETURNING id`)).length;
+    out.importacion = await sincronizarPasarelas({ desde: '2026-10-01' });
+    out.quedan = await q(`SELECT fuente, fecha, importe, concepto, contacto FROM movimientos WHERE fuente IN ('STRIPE','PAYPAL') ORDER BY fuente, fecha`);
+  }
   if (new URL(request.url).searchParams.get('importar') === '1') out.importacion = await sincronizarPasarelas({ desde: '2026-10-01' });
   if (id && sec && out.paypalError) {
     try {
