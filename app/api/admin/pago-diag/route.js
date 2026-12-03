@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import axios from 'axios';
+import { sincronizarPasarelas } from '../../../../lib/admin/pasarelas.js';
 
 // RUTA TEMPORAL de comprobación (solo lectura, se elimina después).
 const CLAVE = '9bcbcccd675827cc6ff7b078';
@@ -41,5 +42,6 @@ export async function GET(request) {
       out.paypalError = e.response?.data || e.message;
     }
   }
+  if (new URL(request.url).searchParams.get('importar') === '1') out.importacion = await sincronizarPasarelas({ desde: '2026-10-01' });
   return NextResponse.json(out);
 }
