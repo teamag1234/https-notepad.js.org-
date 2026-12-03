@@ -96,18 +96,35 @@ function Banco() {
         </div>
       )}
 
+      {estado && estado.cuentas.length > 0 && (() => {
+        const hasta = Math.max(...estado.cuentas.map((c) => (c.valida_hasta ? Date.parse(c.valida_hasta) : Infinity)));
+        const dias = Math.floor((hasta - Date.now()) / 86400000);
+        if (dias >= 7) return null;
+        const caducada = dias < 0;
+        return (
+          <div style={{ backgroundColor: caducada ? '#fee2e2' : '#fef3c7', padding: '16px', borderRadius: '10px', marginBottom: '16px' }}>
+            <strong>{caducada ? '⛔ La autorización del banco ha caducado' : `⚠️ La autorización del banco caduca en ${dias} día${dias === 1 ? '' : 's'}`}</strong>
+            <p style={{ margin: '8px 0 0', fontSize: '14px' }}>
+              {caducada
+                ? 'Desde esa fecha no se importan movimientos. Pulsa «Renovar autorización», identifícate en Cajamar y autoriza el acceso hasta el final: al volver se recuperan solos los movimientos pendientes (hasta 90 días atrás).'
+                : 'Renuévala antes de que caduque con el botón «Renovar autorización».'}
+            </p>
+          </div>
+        );
+      })()}
+
       {estado && estado.cuentas.length > 0 && (
         <>
           <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', marginBottom: '20px' }}>
             <Card titulo="Cuentas conectadas" valor={estado.cuentas.length} />
             <Card
               titulo="Autorización válida hasta"
-              valor={estado.cuentas[0].valida_hasta ? new Date(estado.cuentas[0].valida_hasta).toLocaleDateString('es-ES') : '—'}
+              valor={estado.cuentas.some((c) => c.valida_hasta) ? new Date(Math.max(...estado.cuentas.filter((c) => c.valida_hasta).map((c) => Date.parse(c.valida_hasta)))).toLocaleDateString('es-ES') : '—'}
               pie="Se renueva en un clic cuando caduque"
             />
             <Card
               titulo="Última sincronización"
-              valor={estado.cuentas[0].ultima_sync ? new Date(estado.cuentas[0].ultima_sync).toLocaleString('es-ES') : 'Nunca'}
+              valor={estado.cuentas.some((c) => c.ultima_sync) ? new Date(Math.max(...estado.cuentas.filter((c) => c.ultima_sync).map((c) => Date.parse(c.ultima_sync)))).toLocaleString('es-ES') : 'Nunca'}
               pie="Automática cada día a las 7:00"
             />
           </div>
