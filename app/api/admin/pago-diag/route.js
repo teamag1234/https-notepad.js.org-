@@ -10,7 +10,7 @@ export async function GET(request) {
   try {
     const { data } = await axios.get('https://api.stripe.com/v1/charges', {
       headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}` },
-      params: { limit: 20, 'created[gte]': 1759968000, 'created[lte]': 1760313600 },
+      params: { limit: 20, 'created[gte]': 1791504000, 'created[lte]': 1791849600 },
     });
     out.stripe = data.data.map((c) => ({ id: c.id, f: new Date(c.created * 1000).toISOString(), i: c.amount / 100, dev: c.amount_refunded / 100, st: c.status, refunded: c.refunded, disputed: c.disputed, desc: c.description, n: c.billing_details?.name, e: c.billing_details?.email || c.receipt_email, pm: c.payment_method_details?.type, wallet: c.payment_method_details?.card?.wallet?.type, meta: c.metadata, app: c.application, pi: c.payment_intent }));
   } catch (e) { out.stripeError = e.response?.data || e.message; }
@@ -20,7 +20,7 @@ export async function GET(request) {
       { auth: { username: process.env.PAYPAL_CLIENT_ID, password: process.env.PAYPAL_CLIENT_SECRET }, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
     const { data } = await axios.get(`${base}/v1/reporting/transactions`, {
       headers: { Authorization: `Bearer ${tok.access_token}` },
-      params: { start_date: '2026-10-08T00:00:00Z', end_date: '2026-11-30T00:00:00Z', fields: 'all', page_size: 100 },
+      params: { start_date: '2026-10-08T00:00:00Z', end_date: '2026-11-07T00:00:00Z', fields: 'all', page_size: 100 },
     });
     out.paypal = (data.transaction_details || []).filter((d) => /valima|accelerator/i.test(JSON.stringify(d)) || ['T5000', 'T5001', 'T2002', 'T1111'].includes(d.transaction_info?.transaction_event_code));
   } catch (e) { out.paypalError = e.response?.data || e.message; }
