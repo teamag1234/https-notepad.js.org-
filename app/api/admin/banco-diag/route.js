@@ -9,6 +9,7 @@ export async function GET(request) {
   if (new URL(request.url).searchParams.get('clave') !== CLAVE) return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
   const cuentas = await q(`SELECT uid, nombre, session_id, valida_hasta, ultima_sync FROM banco_cuentas`);
   const ultimos = await q(`SELECT to_char(fecha,'YYYY-MM-DD') f, tipo, importe::float i, left(concepto,60) c FROM movimientos WHERE fuente='BANCO' ORDER BY fecha DESC, id DESC LIMIT 5`);
+  const porDia = await q(`SELECT to_char(fecha,'YYYY-MM-DD') f, count(*)::int n, to_char(min(creado_el),'YYYY-MM-DD HH24:MI') alta FROM movimientos WHERE fuente='BANCO' AND fecha >= '2026-11-10' GROUP BY 1 ORDER BY 1`);
   const res = [];
   for (const c of cuentas) {
     try {
@@ -21,5 +22,5 @@ export async function GET(request) {
       res.push({ uid: c.uid, error: e.response?.data || e.message });
     }
   }
-  return NextResponse.json({ cuentas, ultimos, res });
+  return NextResponse.json({ porDia });
 }
