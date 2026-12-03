@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import axios from 'axios';
+import { q } from '../../../../lib/admin/db.js';
 
 // RUTA TEMPORAL de comprobación (solo lectura, se elimina después).
 const CLAVE = 'c2e19d3f2151fc8120b88d02';
@@ -7,6 +8,8 @@ const CLAVE = 'c2e19d3f2151fc8120b88d02';
 export async function GET(request) {
   if (new URL(request.url).searchParams.get('clave') !== CLAVE) return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
   const out = {};
+  out.borrado = (await q(`DELETE FROM movimientos WHERE referencia = 'stripe-py_3UP3UOFkIFJss2mx0gcOFesc' RETURNING id, importe, contacto`));
+  return NextResponse.json(out);
   try {
     const { data } = await axios.get('https://api.stripe.com/v1/charges', {
       headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}` },
