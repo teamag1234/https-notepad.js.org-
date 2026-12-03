@@ -46,5 +46,14 @@ export async function GET(request) {
     }
   }
   if (new URL(request.url).searchParams.get('importar') === '1') out.importacion = await sincronizarPasarelas({ desde: '2026-10-01' });
+  if (id && sec && out.paypalError) {
+    try {
+      await axios.post('https://api-m.sandbox.paypal.com/v1/oauth2/token', 'grant_type=client_credentials',
+        { auth: { username: id, password: sec }, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+      out.paypalSandbox = 'las claves son de SANDBOX (pruebas)';
+    } catch (e) { out.paypalSandbox = 'tampoco valen en sandbox'; }
+    out.paypalIdInicio = id.slice(0, 6);
+    out.paypalEspacios = /\s/.test(id) || /\s/.test(sec);
+  }
   return NextResponse.json(out);
 }
