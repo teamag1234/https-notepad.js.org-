@@ -17,7 +17,7 @@ function Ingresos() {
     setAviso('');
     try {
       const r = await apiFetch('/api/admin/sync-kajabi-ingresos', { method: 'POST' });
-      setAviso(`✅ Sincronizado con Kajabi: ${r.transaccionesLeidas ?? 0} cobros leídos · ${r.nuevos ?? 0} ingresos nuevos · ${r.pagosAnotados ?? 0} pagos anotados en Airtable (${r.fichasCreadas ?? 0} fichas nuevas${r.plazosProgramados ? `, ${r.plazosProgramados} cuotas programadas` : ''}).`);
+      setAviso(`✅ Sincronizado con Kajabi: ${r.transaccionesLeidas ?? 0} cobros leídos · ${r.nuevos ?? 0} ingresos nuevos · ${r.pagosAnotados ?? 0} pagos anotados en Airtable (${r.fichasCreadas ?? 0} fichas nuevas${r.plazosProgramados ? `, ${r.plazosProgramados} cuotas programadas` : ''}).${['stripe', 'paypal'].filter((k) => r.pasarelas?.[k]).map((k) => (r.pasarelas[k].error ? ` ⚠️ ${k === 'stripe' ? 'Stripe' : 'PayPal'}: ${r.pasarelas[k].error}` : ` ${k === 'stripe' ? 'Stripe' : 'PayPal'}: ${r.pasarelas[k].nuevos} cobros nuevos.`)).join('')}`);
       cargar();
     } catch (e) {
       setError(`No se pudo sincronizar con Kajabi: ${e.message}`);
