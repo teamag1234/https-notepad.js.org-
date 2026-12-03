@@ -25,6 +25,9 @@ export async function GET(request) {
   }
   const id = process.env.PAYPAL_CLIENT_ID, sec = process.env.PAYPAL_CLIENT_SECRET;
   out.paypalConfigurado = !!(id && sec);
+  out.paypalId = id ? `presente (${id.length} caracteres)` : 'NO existe';
+  out.paypalSecret = sec ? `presente (${sec.length} caracteres)` : 'NO existe';
+  out.variablesParecidas = Object.keys(process.env).filter((k) => /PAY.?PAL/i.test(k));
   if (id && sec) {
     try {
       const base = process.env.PAYPAL_API || 'https://api-m.paypal.com';
