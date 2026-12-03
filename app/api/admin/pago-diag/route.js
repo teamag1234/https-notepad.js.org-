@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import axios from 'axios';
 import { sincronizarPasarelas } from '../../../../lib/admin/pasarelas.js';
+import { q } from '../../../../lib/admin/db.js';
 
 // RUTA TEMPORAL de comprobación (solo lectura, se elimina después).
 const CLAVE = '9bcbcccd675827cc6ff7b078';
@@ -43,6 +44,23 @@ export async function GET(request) {
       out.paypalTotal = ok.reduce((s, t) => s + parseFloat(t.transaction_amount.value), 0);
     } catch (e) {
       out.paypalError = e.response?.data || e.message;
+    }
+  }
+  if (new URL(request.url).searchParams.get('ver') === '1') {
+    out.movs = await q(`SELECT id, fecha, importe, concepto, contacto, referencia FROM movimientos WHERE fuente = 'PAYPAL' ORDER BY fecha`);
+    const base = process.env.PAYPAL_API || 'https://api-m.paypal.com';
+    const { data: tok } = await axios.post(`${base}/v1/oauth2/token`, 'grant_type=client_credentials',
+      { auth: { username: id, password: sec }, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+    out.codigos = {};
+    for (const [a, b] of [['2026-10-01', '2026-10-31'], ['2026-10-31', '2026-11-30'], ['2026-11-30', new Date().toISOString().slice(0, 10)]]) {
+      const { data } = await axios.get(`${base}/v1/reporting/transactions`, {
+        headers: { Authorization: `Bearer ${tok.access_token}` },
+        params: { start_date: `${a}T00:00:00Z`, end_date: b === new Date().toISOString().slice(0, 10) ? new Date().toISOString().replace(/\.\d{3}Z$/, 'Z') : `${b}T00:00:00Z`, fields: 'transaction_info', page_size: 100 },
+      });
+      for (const d of data.transaction_details || []) {
+        const t = d.transaction_info;
+        out.codigos[`paypal-${t.transaction_id}`] = `${t.transaction_event_code} ${t.transaction_status} ${t.transaction_amount?.value}`;
+      }
     }
   }
   if (new URL(request.url).searchParams.get('importar') === '1') out.importacion = await sincronizarPasarelas({ desde: '2026-10-01' });
