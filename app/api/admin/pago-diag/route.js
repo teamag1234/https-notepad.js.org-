@@ -7,6 +7,21 @@ const CLAVE = '9bcbcccd675827cc6ff7b078';
 export async function GET(request) {
   if (new URL(request.url).searchParams.get('clave') !== CLAVE) return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
   const out = { stripeTipo: (process.env.STRIPE_SECRET_KEY || '').slice(0, 8) || null };
+  if (process.env.STRIPE_SECRET_KEY) {
+    try {
+      const { data } = await axios.get('https://api.stripe.com/v1/charges', {
+        headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY}` },
+        params: { limit: 100, 'created[gte]': Math.floor(Date.parse('2026-11-01') / 1000) },
+      });
+      const ok = (data.data || []).filter((c) => c.status === 'succeeded' && c.paid);
+      out.stripeCobros = ok.length;
+      out.stripeHayMas = data.has_more;
+      out.stripeTotal = ok.reduce((t, c) => t + (c.amount - (c.amount_refunded || 0)), 0) / 100;
+      out.stripeMuestra = ok.slice(0, 5).map((c) => ({ f: new Date(c.created * 1000).toISOString().slice(0, 10), i: c.amount / 100, d: c.description, n: c.billing_details?.name }));
+    } catch (e) {
+      out.stripeError = e.response?.data?.error?.message || e.message;
+    }
+  }
   const id = process.env.PAYPAL_CLIENT_ID, sec = process.env.PAYPAL_CLIENT_SECRET;
   out.paypalConfigurado = !!(id && sec);
   if (id && sec) {
