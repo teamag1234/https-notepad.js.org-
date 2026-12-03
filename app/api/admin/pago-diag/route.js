@@ -47,7 +47,14 @@ export async function GET(request) {
     }
   }
   if (new URL(request.url).searchParams.get('ver') === '1') {
-    out.movs = await q(`SELECT id, fecha, importe, concepto, contacto, referencia FROM movimientos WHERE fuente = 'PAYPAL' ORDER BY fecha`);
+    out.movs = await q(`SELECT p.id, p.fecha, p.importe, p.concepto, p.contacto, p.referencia,
+      (SELECT k.fecha::text || ' ' || k.concepto FROM movimientos k WHERE k.fuente = 'KAJABI' AND k.tipo = 'INGRESO' AND k.importe = p.importe
+         AND (lower(k.email) = lower(p.email) OR lower(k.contacto) = lower(p.contacto)) AND abs(k.fecha - p.fecha) <= 3 LIMIT 1) AS kajabi
+      FROM movimientos p WHERE p.fuente = 'PAYPAL' ORDER BY p.fecha`);
+    out.stripe = await q(`SELECT p.fecha, p.importe, p.concepto, p.contacto,
+      (SELECT k.fecha::text FROM movimientos k WHERE k.fuente = 'KAJABI' AND k.tipo = 'INGRESO' AND k.importe = p.importe
+         AND (lower(k.email) = lower(p.email) OR lower(k.contacto) = lower(p.contacto)) AND abs(k.fecha - p.fecha) <= 3 LIMIT 1) AS kajabi
+      FROM movimientos p WHERE p.fuente = 'STRIPE' ORDER BY p.fecha`);
     const base = process.env.PAYPAL_API || 'https://api-m.paypal.com';
     const { data: tok } = await axios.post(`${base}/v1/oauth2/token`, 'grant_type=client_credentials',
       { auth: { username: id, password: sec }, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
