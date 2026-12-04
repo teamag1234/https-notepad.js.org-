@@ -12,5 +12,7 @@ export async function GET(request) {
     ORDER BY fecha`);
   const cats = await q(`SELECT categoria, count(*)::int n, sum(importe)::float total FROM movimientos
     WHERE tipo = 'GASTO' AND fecha >= '2026-11-01' AND fecha < '2026-12-01' GROUP BY categoria ORDER BY total DESC`);
-  return NextResponse.json({ ads, cats });
+  const sin = await q(\`SELECT fecha, importe, concepto, contacto FROM movimientos
+    WHERE tipo = 'GASTO' AND fecha >= '2026-11-01' AND fecha < '2026-12-01' AND categoria = 'Sin clasificar' ORDER BY importe DESC\`);
+  return NextResponse.json({ ads, cats, sin });
 }
