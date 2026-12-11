@@ -21,7 +21,7 @@ export async function POST(request) {
       if (!ct) { out[email] = { contacto: null }; continue; }
       const { data: rpc } = await axios.post(`${base}/api/mcp`, { jsonrpc: '2.0', id: ++n, method: 'tools/call', params: { name: 'alumno_accesos', arguments: { contacto_id: ct.id } } }, { headers: { ...h, 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }, timeout: 20000 });
       const txt = rpc?.result?.content?.[0]?.text;
-      out[email] = { contacto: ct.id, accesos: txt ? JSON.parse(txt) : rpc };
+      let acc; try { acc = JSON.parse(txt); } catch { acc = { texto: txt }; } out[email] = { contacto: ct.id, accesos: acc };
     } catch (e) { out[email] = { error: e.response?.status + ' ' + JSON.stringify(e.response?.data || e.message).slice(0, 200) }; }
   }
   return NextResponse.json(out);
