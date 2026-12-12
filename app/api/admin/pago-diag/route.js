@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import axios from 'axios';
+import { kajabiCompras } from './kajabi-compras';
 
 // RUTA TEMPORAL: estado de la sincronización Kajabi → aula y accesos de una muestra (solo lectura; se elimina después).
 const CLAVE = '379faf1c2b465cc8679895d2';
@@ -36,5 +37,6 @@ export async function POST(request) {
       } catch (e) { out.alumnos[email] = { error: String(e.response?.status || e.message) }; }
     }
   }
+  if (body.compras) out.compras = await kajabiCompras(body.compras);
   return NextResponse.json(out);
 }
