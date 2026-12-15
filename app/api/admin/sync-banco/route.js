@@ -13,6 +13,11 @@ export async function GET(request) {
   if (!esCron && !auth.ok) {
     return NextResponse.json({ success: false, error: auth.error }, { status: auth.status });
   }
+  // 15/12/2026 · Apagado: el banco (Cajamar) lo lee ahora el aula (aula.agacademy.es → Administración → Banco).
+  // Cajamar solo deja 4 lecturas al día entre los dos. Para volver a encenderlo, quitar esta línea y el cron de vercel.json.
+  if (process.env.BANCO_LECTURA_VERCEL !== 'on') {
+    return NextResponse.json({ success: true, message: 'La lectura del banco se hace ahora en el aula (Administración → Banco). Aquí está apagada.' });
+  }
   if (!dbConfigurada() || !bancoConfigurado()) {
     return NextResponse.json({ success: true, message: 'Banco no configurado todavía, nada que sincronizar' });
   }
