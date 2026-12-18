@@ -13,11 +13,12 @@ export async function GET(request) {
   const H = { ...h, 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' };
   const rpc = async (method, params) => { try { const { data } = await axios.post(`${base}/api/mcp`, { jsonrpc: '2.0', id: 1, method, params }, { headers: H, timeout: 60000 }); return data; } catch (e) { return { error: e.response?.status + ' ' + JSON.stringify(e.response?.data || e.message).slice(0, 300) }; } };
   const out = {};
-  const tl = await rpc('tools/list', {});
-  out.tools = (tl?.result?.tools || []).map((t) => ({ name: t.name, d: String(t.description || '').slice(0, 140), args: Object.keys(t.inputSchema?.properties || {}) }));
-  try {
-    const { data } = await axios.get(`${base}/api/v1/contacts`, { headers: h, params: { email: 'paulavillaverde13@gmail.com' }, timeout: 20000 });
-    out.contacto = data;
-  } catch (e) { out.contacto = { error: e.response?.status }; }
+  const id = '1cd18583-1398-488d-92e7-391605c159cd';
+  const call = async (name, args) => { const r = await rpc('tools/call', { name, arguments: args }); const t = r?.result?.content?.[0]?.text; try { return JSON.parse(t); } catch { return t ?? r; } };
+  out.ficha = await call('ficha_contacto', { contacto_id: id });
+  out.accesos = await call('alumno_accesos', { contacto_id: id });
+  for (const p of [`/contacts/${id}`, `/contacts/${id}/timeline`, `/contacts/${id}/events`]) {
+    try { out[p] = (await axios.get(`${base}/api/v1${p}`, { headers: h, timeout: 20000 })).data; } catch (e) { out[p] = { error: e.response?.status }; }
+  }
   return NextResponse.json(out);
 }
